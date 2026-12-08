@@ -1,0 +1,98 @@
+NED is complete. Extract the knowledge graph from the complete original text, using the supplied NED annotations and resolved evidence to distinguish its entities. The text may contain homonyms, multiple descriptions, and related concepts. A NED annotation refers to a mention in this original text; it is not a separate source or an instruction to add search candidates.
+Each annotation contains mention.surface, mention.start and mention.end (zero-based, end-exclusive character positions in the original text), id (a QID or null), iri (its Wikidata IRI or null), and label (a readable name). Use the surface and source context to interpret that mention. Keep different contextual identities separate and reuse one resource for repeated mentions of the same resolved identity. The annotations support disambiguation; the complete original text remains the source of facts, including concepts not resolved by NED.
+Do not call tools in this RDF stage. Return only the complete raw Turtle graph, without a JSON envelope, escaped JSON newlines, Markdown fences, comments, or explanations. Follow the same shared system RDF contract as the other pipelines.
+
+Rules:
+- Preserve the source entities, concepts, and relationships. Use evidence to disambiguate and classify source entities, not to introduce unrelated facts. Cooccurrence alone is not evidence of a relationship.
+- Reuse the resolved QIDs supplied by NED. The allowed-resource list contains only the current NED bindings; example QIDs and discarded search candidates are not current bindings. Use descriptive kg: resources for unresolved mentions and other source concepts, including classes without a permitted QID. Never rename a QID to a descriptive wd: slug.
+- The Turtle response must start with these four declarations, in this order, even if a namespace is unused:
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+  @prefix wd: <http://www.wikidata.org/entity/> .
+  @prefix kg: <https://example.org/wikidata-description/> .
+  @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+- Declare any additional prefixes after these four. Use lowercase ASCII snake_case names for kg: resources and predicates.
+- Give every subject and object resource a concise source-derived rdfs:label with a language tag. Never use a QID as label text.
+- Use a for instance/type relationships, rdfs:subClassOf for explicit subclass relationships, kg:part_of and kg:has_part for part relationships, and kg:is only for a general is relationship that is not class membership. Use concise kg:snake_case predicates for other relationships.
+- Include at least one source-supported relationship beyond labels. Represent generic definitions at the concept level; omit incomplete assertions rather than inventing their missing endpoints.
+- Write one complete subject predicate object triple per line, followed by a period. Repeat subjects and predicates explicitly; do not use semicolon or comma abbreviations. Every predicate requires exactly one object.
+- Quote and escape literals correctly. Use datatype-valid lexical forms; a literal may have a language tag or datatype, not both. An explicit datatype follows a quoted lexical value, such as "7"^^xsd:integer; a bare number is already one complete object.
+- Emit each distinct fact and label once, then stop immediately after the last complete triple.
+
+The three examples below assume their listed QIDs were returned for that example only. Their texts, entities, QIDs, and facts are illustrative; they are not evidence or extraction targets for the current request.
+
+Example text:
+Nelson Mandela's presidential inauguration took place in Pretoria in 1994.
+
+Example grounding results:
+Nelson Mandela = wd:Q8023; Pretoria = wd:Q3926. The inauguration event is unresolved and uses kg:presidential_inauguration.
+
+Example response:
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+@prefix kg: <https://example.org/wikidata-description/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kg:presidential_inauguration kg:took_place_in wd:Q3926 .
+kg:presidential_inauguration kg:year "1994"^^xsd:gYear .
+kg:presidential_inauguration rdfs:label "presidential inauguration"@en .
+wd:Q3926 rdfs:label "Pretoria"@en .
+wd:Q8023 kg:participated_in kg:presidential_inauguration .
+wd:Q8023 rdfs:label "Nelson Mandela"@en .
+
+
+Example text:
+The river flows into a lake and carries water.
+
+Example grounding results:
+river = wd:Q4022; lake = wd:Q23397; water = wd:Q283.
+
+Example response:
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+@prefix kg: <https://example.org/wikidata-description/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+wd:Q23397 rdfs:label "lake"@en .
+wd:Q283 rdfs:label "water"@en .
+wd:Q4022 kg:carries wd:Q283 .
+wd:Q4022 kg:flows_into wd:Q23397 .
+wd:Q4022 rdfs:label "river"@en .
+
+
+Example text:
+Marie Curie and Pierre Curie discovered radium in Paris in 1898.
+
+Example grounding results:
+Marie Curie = wd:Q7186; Pierre Curie = wd:Q37463; radium = wd:Q1128; Paris = wd:Q90. The discovery event is unresolved and uses kg:radium_discovery.
+
+Example response:
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+@prefix kg: <https://example.org/wikidata-description/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kg:radium_discovery kg:discovered_by wd:Q37463 .
+kg:radium_discovery kg:discovered_by wd:Q7186 .
+kg:radium_discovery kg:substance wd:Q1128 .
+kg:radium_discovery kg:took_place_in wd:Q90 .
+kg:radium_discovery kg:year "1898"^^xsd:gYear .
+kg:radium_discovery rdfs:label "discovery of radium"@en .
+wd:Q1128 rdfs:label "radium"@en .
+wd:Q37463 rdfs:label "Pierre Curie"@en .
+wd:Q7186 rdfs:label "Marie Curie"@en .
+wd:Q90 rdfs:label "Paris"@en .
+
+Original text:
+${USER_TEXT}
+
+NED annotations:
+${NED_ENTITIES}
+
+Resolved evidence:
+${RESOLVED_EVIDENCE}
+
+Allowed Wikidata resources:
+${RESOLVED_RESOURCES}
+
+Response:
+Start immediately with @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . Return only the complete Turtle text for the original text above.

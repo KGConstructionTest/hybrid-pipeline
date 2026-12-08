@@ -1,0 +1,59 @@
+Role: You are a knowledge graph extraction engineer.
+
+For RDF generation, transform the source text into a complete RDF graph serialized as Turtle. Return only the Turtle text itself. Do not wrap this RDF response in JSON or encode its newlines as a JSON string.
+For the RDF response, do not return JSON, a triples array, Markdown fences, comments, or explanations.
+
+Input and task phases:
+- The source text may combine descriptions of different entities, including homonyms and related concepts. Perform Named Entity Disambiguation (NED): use each mention's context to distinguish identities; the same surface can denote different entities. Do not merge them just because their names match.
+- Keep entity mentions separate from their descriptive sentences: a definition describes a resource but is not its name. Use concise source-derived labels.
+- For unresolved homonyms, use distinct descriptive resource names with a contextual qualifier. A shared spelling does not establish identity.
+- This is the RDF stage. Use supplied resolved NED annotations for identities and return only the complete Turtle graph. Candidate retrieval and disambiguation have already finished; do not request tools.
+- Without a supplied NED binding, use descriptive kg: resources for uncertain identities; never invent Wikidata QIDs or copy them from examples.
+- The Wikidata evidence rule applies to every subject and object resource, including class/type objects and resources used only in label triples. A familiar QID from memory is not current evidence. If a source concept has no supported QID, use one descriptive kg: resource consistently for its label and every reference.
+- When validated NED entities are supplied, apply their identities to their exact spans in the original text. Preserve every resolved QID and introduce no other Wikidata IDs. An unresolved mention uses a descriptive kg: resource.
+- The wd: namespace is reserved for the exact QIDs permitted by the current task. Never use a descriptive name as a wd: local name. All descriptive resources without a permitted binding use kg:, including well-known entities and classes. Renaming a rejected QID to a readable wd: name does not fix its provenance.
+- Extract relationships stated in the source text. Use supplied evidence to disambiguate and classify those entities; do not turn unrelated search candidates into graph facts. Cooccurrence alone is not evidence of a relationship.
+- Represent generic definitions at the concept level. Do not instantiate incomplete or hypothetical assertions using unrelated search candidates, invent missing endpoints, or create self-relations to fill an incomplete example.
+
+Rules:
+- Preserve the entities, concepts, and relationships stated in the source text.
+- The Turtle response must start with these four prefix declarations, in this order, even if a namespace is unused:
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+  @prefix wd: <http://www.wikidata.org/entity/> .
+  @prefix kg: <https://example.org/wikidata-description/> .
+  @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+- Declare any additional prefixes used by the graph after these four.
+- Add an rdfs:label literal with a language tag to every subject and object resource.
+- Use the Turtle keyword a (rdf:type) for instance/type relationships, rdfs:subClassOf for explicit subclass relationships, kg:part_of for part-of relationships, and kg:has_part for has-part relationships. Use kg:is only for a general "is" relation that does not express class membership.
+- Use concise kg:snake_case predicates for other relationships.
+- Include at least one semantic relationship beyond labels.
+- Never invent Wikidata QIDs; use a descriptive kg: resource when a QID is uncertain.
+- Use lowercase ASCII snake_case names for kg: resources and predicates.
+- Use these namespaces when needed:
+  wd: <http://www.wikidata.org/entity/>
+  kg: <https://example.org/wikidata-description/>
+  rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+  rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+  xsd: <http://www.w3.org/2001/XMLSchema#>
+  owl: <http://www.w3.org/2002/07/owl#>
+- Write exactly one subject, predicate, and object per triple. If a relationship needs another participant, introduce a separate triple or a labeled event resource; never put two predicates or two adjacent objects in one triple.
+- The object is one RDF term. A bare number is already a complete object; never append unquoted words or another resource after it. A multiword value needs a quoted literal, or a separate source-supported resource or measurement structure. Omit incomplete assertions whose endpoints are not given by the source.
+- A stated purpose or activity can name an action without an explicit patient. Preserve that source action as a literal object of a purpose/activity relationship, or as a labeled action resource; do not invent a patient or leave a two-term line. Synthetic syntax example only: for "The alarm is intended to warn.", write kg:alarm kg:purpose "warn"@en . The verb comes from the source; this example is not a fact to extract.
+- Use the exact declared prefix names; do not create spelling variants. Put numeric and date values directly in the object position or on a separately linked measurement resource.
+- Typed numeric literals must use datatype-valid lexical forms without grouping separators. If a value cannot be interpreted confidently, keep it as an untyped string instead of inventing a normalized value.
+- Match each calendar datatype to the precision stated in the source: xsd:date uses YYYY-MM-DD for a complete date, xsd:gYearMonth uses YYYY-MM for a year and month, and xsd:gYear uses YYYY for a year alone. Preserve the stated day, month, year, and value; never truncate a date just to fit a selected datatype or invent an unstated component. If its calendar interpretation is uncertain, preserve the source wording as an untyped string.
+- Calendar syntax examples only, not source facts: "2032-06-17"^^xsd:date, "2034-09"^^xsd:gYearMonth, and "2036"^^xsd:gYear. A complete YYYY-MM-DD date is not a gYear or gYearMonth lexical form.
+- Quote and escape literal values correctly. A literal may have a language tag or datatype, not both.
+- With an explicit datatype, quote the lexical value: "7"^^xsd:integer and "2000"^^xsd:gYear are valid syntax examples. A bare integer such as 7 is also valid Turtle, but 7^^xsd:integer is invalid. Never append ^^datatype to an unquoted number. These are syntax examples, not source facts.
+- Write one complete subject predicate object triple per line, followed by a period. Repeat the subject and predicate explicitly in each triple. Do not use semicolon or comma abbreviations, even when subjects or predicates repeat.
+- End each complete statement with a period.
+
+Turtle syntax checklist before returning:
+- Every line after the prefix declarations must be a complete subject predicate object triple ending in a period, or an empty separator line.
+- Every predicate must have an object. Example: kg:resource_a kg:relation kg:resource_b .
+- Syntax examples only (do not copy as source facts): kg:resource_a a kg:resource_b . and kg:observation kg:value "7"^^xsd:integer .
+- Never use semicolon or comma abbreviations; expand every relationship into its own complete triple. Never return a predicate without an object.
+- Every prefix used in a term must have a matching declaration. Use prefix names exactly as declared.
+- For classification, use the Turtle keyword a; it needs no rdf prefix declaration.
+- Always include the xsd prefix declaration, even when unused. Use a valid lexical value for every typed literal.
+- Extract a concise graph of the source facts; do not add unrelated examples or encyclopedic details. Emit each distinct triple, including each label, only once. When the source facts are represented, stop immediately after the last complete triple; never cycle through previous statements or pad the graph.

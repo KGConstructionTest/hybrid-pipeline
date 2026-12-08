@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+from dotenv import load_dotenv
+from flask import Flask
+
+from .application.graph_pipeline import GraphHybridService
+from .configuration import PipelineSettings
+from .controllers.analyze_controller import create_analyze_blueprint
+from .infrastructure import (
+    OllamaClient,
+    OllamaClientConfig,
+    PromptRepository,
+    RequestLogger,
+)
+from .infrastructure.wikidata_graph import WikidataGraphClient, WikidataGraphConfig
+
+
+def create_app() -> Flask:
+    load_dotenv()
+    app = Flask(__name__)
+
+    llm = OllamaClient(OllamaClientConfig.from_env())
+    wikidata = WikidataGraphClient(WikidataGraphConfig.from_env())
+    prompt_repository = PromptRepository()
+
+    settings = PipelineSettings.from_env()
+    request_logger = RequestLogger(settings.analyze_log_path)
+
+    service = GraphHybridService(
+        llm=llm,
+        wikidata=wikidata,
+        prompt_repository=prompt_repository,
+        system_prompt_name=settings.system_prompt_name,
+        ner_prompt_name=settings.ner_prompt_name,
+        disambiguation_prompt_name=settings.disambiguation_prompt_name,
+        path_prompt_name=settings.path_prompt_name,
+        summary_prompt_name=settings.summary_prompt_name,
+        rdf_prompt_name=settings.rdf_prompt_name,
+        retry_prompt_name=settings.retry_prompt_name,
+        graph_retry_prompt_name=settings.graph_retry_prompt_name,
+        request_logger=request_logger,
+        analyze_timeout_seconds=settings.analyze_timeout_seconds,
+        max_mentions=settings.max_mentions,
+        retrieval_timeout_seconds=settings.retrieval_timeout_seconds,
+        path_translation_batch_size=settings.path_translation_batch_size,
+    )
+    app.register_blueprint(create_analyze_blueprint(service))
+    return app
+
+
+def main() -> None:
+    create_app().run(host="127.0.0.1", port=5050, debug=True)
+
+
+if __name__ == "__main__":
+    main()
