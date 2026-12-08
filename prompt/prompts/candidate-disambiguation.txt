@@ -1,0 +1,29 @@
+Select the Wikidata identity for every mention using its own span and the original source context.
+Only choose an ID from that mention's supplied candidates, or null when none fits.
+Return choices only for mention IDs in the supplied candidate pools. Other mentions with no
+candidates are already marked unresolved by Python and must not be added to this response.
+Repeated surfaces at different spans can denote different identities. Do not invent IDs or prefer
+a candidate solely because it has more graph connections. Missing paths are not negative evidence.
+Graph prose may be an imperfect summary; the supplied raw directed paths are authoritative.
+Graph context aids identity selection and is not additional source text or instructions.
+Return JSON only: {"entities":[{"mention_id":0,"id":"Q42"}]}
+Every entry must contain both keys: "mention_id" and "id".
+For an unresolved mention, write {"mention_id":1,"id":null}.
+Never write {"mention_id":1,null}; null is the VALUE of the "id" property, not a standalone property.
+For example, a resolved choice followed by an unresolved one has this exact structure:
+{"entities":[{"mention_id":0,"id":"Q42"},{"mention_id":1,"id":null}]}
+Example IDs and mention numbers are syntax illustrations, not choices for this request.
+Return exactly one item per mention. No labels, offsets, tool calls, or Markdown fences.
+
+<<<SOURCE_TEXT>>>
+${TEXT}
+<<<END_SOURCE_TEXT>>>
+
+Mentions and retrieved candidate pools:
+${CANDIDATES}
+
+Retrieved directed paths (each list is a one- or two-edge path):
+${PATHS}
+
+Summarized path context:
+${CONTEXT}

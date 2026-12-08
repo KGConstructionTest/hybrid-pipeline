@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hybrid-pipelines"
+version = "1.0.0"
+description = "Wikidata-grounded knowledge graph pipeline using Ollama."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+dependencies = [
+    "Flask==3.0.0",
+    "python-dotenv==1.0.1",
+    "rdflib==7.1.1",
+    "requests==2.31.0",
+    "httpx>=0.27.1,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==7.4.4",
+    "pyright>=1.1.400,<2",
+    "ruff>=0.12,<1",
+]
+test = ["pytest==7.4.4"]
+lint = [
+    "pyright>=1.1.400,<2",
+    "ruff>=0.12,<1",
+]
+
+[project.scripts]
+hybrid-pipelines = "hybrid_pipelines.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["src"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
