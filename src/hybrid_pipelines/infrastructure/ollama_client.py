@@ -19,7 +19,7 @@ class OllamaClientConfig:
     url: str = "http://localhost:11434"
     model: str = "llama3.1:8b"
     jsonl_path: Path = Path("logs/ollama_responses.jsonl")
-    timeout_seconds: float = 660.0
+    timeout_seconds: float = 3600.0
     options: dict[str, Any] = field(
         default_factory=lambda: {
             "seed": 42,

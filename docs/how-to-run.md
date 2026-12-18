@@ -69,7 +69,7 @@ The request waits for retrieval and generation to finish. Allow the client enoug
 
 The default Flask pipeline is documented in [graph pipeline settings](graph-pipeline.md). Configure `WIKIDATA_CATEGORY_ROOTS`, search/candidate/graph limits, and the NER, path, summary, and selection templates using [.env.example](../.env.example). Category labels are fetched from Wikidata. Exact source offsets are computed in Python. Existing `.env` files are preserved; new settings default automatically.
 
-All default-pipeline model stages disable tools and allow three validation attempts. The shared analysis budget remains 660 seconds by default. The native Ollama `/api/chat` client, generation profile, RDF system/task templates, and JSONL logging remain in use. Public search receives extracted mention surfaces; SPARQL receives QIDs. This is not a fully offline deployment.
+All default-pipeline model stages disable tools and allow three validation attempts. The shared analysis budget is 3600 seconds by default. The native Ollama `/api/chat` client, generation profile, RDF system/task templates, and JSONL logging remain in use. Public search receives extracted mention surfaces; SPARQL receives QIDs. This is not a fully offline deployment.
 
 Environment variables already set in the process take precedence over `.env`. Relative log paths are resolved from the working directory. Keep existing `.env` values when upgrading and compare them with [.env.example](../.env.example).
 
@@ -79,8 +79,8 @@ Environment variables already set in the process take precedence over `.env`. Re
 |---|---|---|
 | `OLLAMA_API_URL` | `http://localhost:11434` | Ollama base URL; a URL ending in `/api/chat` is also accepted. |
 | `OLLAMA_MODEL` | `llama3.1:8b` | Model installed in that Ollama instance. |
-| `OLLAMA_TIMEOUT_SECONDS` | 660 | Per-generation HTTP timeout, bounded by remaining request time. |
-| `ANALYZE_TIMEOUT_SECONDS` | 660 | Default whole-request budget, including retrieval and retries. |
+| `OLLAMA_TIMEOUT_SECONDS` | 3600 | Per-generation HTTP timeout, bounded by remaining request time. |
+| `ANALYZE_TIMEOUT_SECONDS` | 3600 | Default whole-request budget, including retrieval and retries. |
 | `MAX_MENTIONS` | 20 | Maximum recognized source occurrences; excess returns 400. |
 | `RETRIEVAL_TIMEOUT_SECONDS` | 240 | Joint candidate/graph budget after NER, further capped at half the remaining analysis time. |
 | `PATH_TRANSLATION_BATCH_SIZE` | 8 | Paths per translation call; exact-length JSON Schema applies only to this task. |
@@ -100,7 +100,7 @@ Generation options use the following defaults:
 | `OLLAMA_NUM_PREDICT` | 2048 |
 | `OLLAMA_STOP` | Empty; omitted from generation options |
 
-`OLLAMA_STOP` is a literal stop string, not a parsed JSON list. Invalid numeric environment values fall back to defaults; nonpositive Ollama timeouts use 660 seconds. Environment-based analysis and Wikidata timeouts have a one-second minimum. Per-request `max_processing_seconds` accepts any positive finite number.
+`OLLAMA_STOP` is a literal stop string, not a parsed JSON list. Invalid numeric environment values fall back to defaults; nonpositive Ollama timeouts use 3600 seconds. Environment-based analysis and Wikidata timeouts have a one-second minimum. Per-request `max_processing_seconds` accepts any positive finite number.
 
 ### Wikidata and prompts
 
@@ -110,7 +110,7 @@ Typing uses batched Action API P31/P279 reads for every category. `WIKIDATA_TYPE
 
 `RETRIEVAL_TIMEOUT_SECONDS=240` caps candidate and graph retrieval together after NER, at no more than half the remaining analysis time. A lookup interrupted by this deadline stays unresolved, and subsequent unstarted lookups receive the same explicit incomplete status. Completed pools remain available. Inspect `pipeline.retrieval` and `pipeline.typing`; an unresolved mention after a limit does not prove there is no Wikidata match.
 
-`WIKIDATA_GRAPH_TIMEOUT_SECONDS=120` additionally caps graph enrichment within the remaining retrieval window. An unfinished stage returns explicit incomplete metadata and any actual retrieved paths, allowing selection/RDF to proceed with that limitation. Inspect `pipeline.graph.status`, `errors`, `unfinished_anchors`, and `hub_filter_complete` when comparing results. The shared 660-second analysis budget remains unchanged. Generation can still exhaust it; the retrieval cap reserves time rather than guaranteeing success.
+`WIKIDATA_GRAPH_TIMEOUT_SECONDS=120` additionally caps graph enrichment within the remaining retrieval window. An unfinished stage returns explicit incomplete metadata and any actual retrieved paths, allowing selection/RDF to proceed with that limitation. Inspect `pipeline.graph.status`, `errors`, `unfinished_anchors`, and `hub_filter_complete` when comparing results. The shared analysis budget is 3600 seconds by default. Generation can still exhaust it; the retrieval cap reserves time rather than guaranteeing success.
 
 `PATH_TRANSLATION_BATCH_SIZE=8` avoids asking the model to translate all 40 paths in one output. Each batch uses Ollama JSON Schema output with an exact sentence count; only a failed batch is retried. Use an Ollama version supporting JSON Schema `format`. Raw RDF and the shared generation options remain unchanged.
 

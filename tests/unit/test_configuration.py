@@ -37,7 +37,7 @@ def test_example_configuration_sets_requested_generation_profile(monkeypatch):
         if value is not None:
             monkeypatch.setenv(key, value)
     config = OllamaClientConfig.from_env()
-    assert config.timeout_seconds == 660
+    assert config.timeout_seconds == 3600
     assert config.options == {
         "seed": 42,
         "temperature": 0,
@@ -61,7 +61,7 @@ def test_log_defaults_use_logs_directory(monkeypatch):
 @pytest.mark.parametrize("value", ["0", "-1", "invalid", "nan", "inf", "-inf", ""])
 def test_non_positive_or_invalid_ollama_timeout_uses_default(monkeypatch, value):
     monkeypatch.setenv("OLLAMA_TIMEOUT_SECONDS", value)
-    assert OllamaClientConfig.from_env().timeout_seconds == 660.0
+    assert OllamaClientConfig.from_env().timeout_seconds == 3600.0
 
 
 def test_zero_generation_settings_remain_zero(monkeypatch):
@@ -147,7 +147,7 @@ def test_direct_config_and_empty_environment_share_complete_generation_defaults(
     direct = OllamaClientConfig()
     loaded = OllamaClientConfig.from_env()
     assert direct.model == loaded.model == "llama3.1:8b"
-    assert direct.timeout_seconds == loaded.timeout_seconds == 660.0
+    assert direct.timeout_seconds == loaded.timeout_seconds == 3600.0
     assert direct.options == loaded.options == DEFAULT_GENERATION_PROFILE
     assert direct.options is not loaded.options
 
@@ -160,7 +160,7 @@ def test_invalid_generation_overrides_keep_the_complete_default_profile(
         if name not in {"OLLAMA_MODEL", "OLLAMA_STOP"}:
             monkeypatch.setenv(name, value)
     config = OllamaClientConfig.from_env()
-    assert config.timeout_seconds == 660.0
+    assert config.timeout_seconds == 3600.0
     assert config.options == DEFAULT_GENERATION_PROFILE
 
 
@@ -200,8 +200,8 @@ def test_analyze_budget_defaults_to_shared_timeout(monkeypatch, value):
         monkeypatch.delenv("ANALYZE_TIMEOUT_SECONDS", raising=False)
     else:
         monkeypatch.setenv("ANALYZE_TIMEOUT_SECONDS", value)
-    assert PipelineSettings().analyze_timeout_seconds == 660.0
-    assert PipelineSettings.from_env().analyze_timeout_seconds == 660.0
+    assert PipelineSettings().analyze_timeout_seconds == 3600.0
+    assert PipelineSettings.from_env().analyze_timeout_seconds == 3600.0
 
 
 @pytest.mark.parametrize("stop", ["END", '["END", "STOP"]', "  STOP  "])

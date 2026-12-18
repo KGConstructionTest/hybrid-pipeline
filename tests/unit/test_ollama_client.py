@@ -117,7 +117,7 @@ def test_default_generation_request_sends_complete_shared_profile_and_timeout(mo
     monkeypatch.setattr("hybrid_pipelines.infrastructure.ollama_client.requests.post", fake_post)
     config = OllamaClientConfig(jsonl_path=tmp_path / "responses.jsonl")
     client = OllamaClient(config)
-    client.chat([{"role": "user", "content": "source"}], 900)
+    client.chat([{"role": "user", "content": "source"}], 9000)
     client.chat([], 2.5)
     payload, timeout = calls[0]
     assert payload["messages"] == [{"role": "user", "content": "source"}]
@@ -131,7 +131,7 @@ def test_default_generation_request_sends_complete_shared_profile_and_timeout(mo
         "num_ctx": 8192,
         "num_predict": 2048,
     }
-    assert timeout == 660.0
+    assert timeout == 3600.0
     assert calls[1][1] == 2.5
     assert "format" not in payload
     assert payload["options"] is not config.options

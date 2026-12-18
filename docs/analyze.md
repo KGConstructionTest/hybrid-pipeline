@@ -22,7 +22,7 @@ The Ollama check tests connectivity to `/api/tags`; it does not verify that the 
 ### Request
 
 ```json
-{"text":"Douglas Adams was born in Cambridge.","max_processing_seconds":660,"idempotence_key":"demo-1"}
+{"text":"Douglas Adams was born in Cambridge.","max_processing_seconds":3600,"idempotence_key":"demo-1"}
 ```
 
 Requests are synchronous and use `Content-Type: application/json`.
@@ -30,7 +30,7 @@ Requests are synchronous and use `Content-Type: application/json`.
 | Field | Required | Contract |
 |---|---|---|
 | `text` | Yes | Nonempty string, trimmed before processing. |
-| `max_processing_seconds` | No | Positive finite number for the whole request; omitted or null uses `ANALYZE_TIMEOUT_SECONDS` (660). Booleans are invalid. |
+| `max_processing_seconds` | No | Positive finite number for the whole request; omitted or null uses `ANALYZE_TIMEOUT_SECONDS` (3600). Booleans are invalid. |
 | `idempotence_key` | No | String grouping request logs; omitted, null, or empty keys receive a UUID. This does not cache results or prevent reprocessing. |
 
 Retry counts are fixed at three per generation stage. The request field `max_rdf_attempts` is not supported and returns 400.
