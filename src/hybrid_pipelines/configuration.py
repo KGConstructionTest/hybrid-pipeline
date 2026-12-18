@@ -41,7 +41,7 @@ class PipelineSettings:
     rdf_prompt_name: str = "prompts/rdf-build.txt"
     retry_prompt_name: str = "prompts/retry.txt"
     analyze_log_path: str = "logs/analyze_log.jsonl"
-    analyze_timeout_seconds: float = 660.0
+    analyze_timeout_seconds: float = 3600.0
     ner_prompt_name: str = "prompts/ner.txt"
     disambiguation_prompt_name: str = "prompts/candidate-disambiguation.txt"
     path_prompt_name: str = "prompts/path-to-text.txt"

@@ -37,7 +37,7 @@ class GraphHybridService:
         path_prompt_name: str = "prompts/path-to-text.txt",
         summary_prompt_name: str = "prompts/path-summary.txt",
         request_logger: RequestLogger | None = None,
-        analyze_timeout_seconds: float = 660.0,
+        analyze_timeout_seconds: float = 3600.0,
         max_mentions: int = 20,
         retrieval_timeout_seconds: float = 240.0,
         path_translation_batch_size: int = 8,
